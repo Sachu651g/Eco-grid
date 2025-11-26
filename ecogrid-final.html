@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoGrid - Smart Energy Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            gap: 10px;
+        }
+
+        .nav-tab {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .nav-tab:hover, .nav-tab.active {
+            background: rgba(255, 255, 255, 0.35);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        .nav-tab.active {
+            border: 2px solid rgba(102,126,234,0.9);
+            box-shadow: 0 0 12px rgba(102,126,234,0.6), 0 8px 25px rgba(0,0,0,0.25);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .grid {
+            display: grid;
+            gap: 20px;
+        }
+
+        .grid-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .grid-2 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .grid-1 {
+            grid-template-columns: 1fr;
+        }
+
+        .kpi-card {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .kpi-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 10px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .kpi-label {
+            font-size: 1rem;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .timeframe-toggle {
+            display: inline-flex;
+            border: 1px solid rgba(102,126,234,0.4);
+            border-radius: 999px;
+            overflow: hidden;
+            background: rgba(255,255,255,0.6);
+        }
+
+        .timeframe-toggle button {
+            border: none;
+            padding: 8px 14px;
+            background: transparent;
+            cursor: pointer;
+            font-weight: 600;
+            color: #444;
+            transition: all 0.2s ease;
+        }
+
+        .timeframe-toggle button.active {
+            background: #667eea;
+            color: #fff;
+        }
+
+        .toggle {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #ccc;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle.active {
+            background: #667eea;
+        }
+
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        .toggle.active::after {
+            transform: translateX(30px);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 30px;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .settings-panel.open {
+            right: 0;
+        }
+
+        .settings-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .settings-overlay.open {
+            display: block;
+        }
+
+        .language-selector {
+            margin-bottom: 20px;
+        }
+
+        .language-selector select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .dark-mode-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 20px 0;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1001;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .file-upload {
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 20px 0;
+        }
+
+        .file-upload:hover {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .file-upload.dragover {
+            background: rgba(102, 126, 234, 0.2);
+            border-color: #4CAF50;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background: rgba(76, 175, 80, 0.1);
+            color: #2e7d32;
+            border: 1px solid rgba(76, 175, 80, 0.3);
+        }
+
+        .alert-warning {
+            background: rgba(255, 152, 0, 0.1);
+            color: #f57c00;
+            border: 1px solid rgba(255, 152, 0, 0.3);
+        }
+
+        .icon {
+            font-size: 1.5rem;
+            margin-right: 8px;
+        }
+
+        .sparkline-container {
+            height: 100px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .grid-3, .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .nav-tabs {
+                flex-wrap: wrap;
+            }
+            
+            .settings-panel {
+                width: 100%;
+                right: -100%;
+            }
+        }
+
+        @media (max-width: 1024px) and (min-width: 769px) {
+            .grid-3 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .dark-mode {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+        }
+
+        .dark-mode .card {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e0e0e0;
+        }
+
+        .dark-mode .input-group input, .dark-mode .input-group select {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e0e0e0;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .pulse {
+            animation: pulse 0.6s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Forecasting styles */
+        .forecast-model {
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .forecast-model h4 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .metric-item {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .metric-label {
+            display: block;
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            display: block;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #667eea;
+            margin: 5px 0;
+        }
+
+        .metric-desc {
+            display: block;
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .forecast-note {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(76, 175, 80, 0.1);
+            border-radius: 10px;
+            border-left: 4px solid #4CAF50;
+        }
+
+        .forecast-note p {
+            margin: 0;
+            color: #2e7d32;
+            font-size: 0.9rem;
+        }
+
+        .info-icon {
+            cursor: help;
+            color: #667eea;
+            font-size: 0.9rem;
+            margin-left: 5px;
+        }
+
+        .info-icon:hover {
+            color: #4CAF50;
+        }
+
+        /* Enhanced KPI tooltips */
+        .kpi-card {
+            position: relative;
+        }
+
+        .kpi-card .info-icon {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 0.8rem;
+        }
+
+        /* Glowing effects */
+        .nav-tab.active {
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.6), 0 8px 25px rgba(0,0,0,0.25);
+            border: 2px solid rgba(102, 126, 234, 0.9);
+        }
+
+        .kpi-card:hover {
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.3);
+            transform: translateY(-5px);
+        }
+
+        .card:hover {
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+            transform: translateY(-5px);
+        }
+
+        /* Responsive forecasting */
+        @media (max-width: 768px) {
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .forecast-model {
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌱 EcoGrid</h1>
+            <p>Smart Energy Dashboard for India</p>
+        </div>
+
+        <div class="nav-tabs">
+            <div class="nav-tab active" onclick="switchTab('resident')">Resident Dashboard <span id="navBell" style="margin-left:8px;">🔔<span id="navBellDot" style="display:none; color:#f44336; font-size:14px;">●</span></span></div>
+            <div class="nav-tab" onclick="switchTab('rewards')">Rewards & Gamification</div>
+            <div class="nav-tab" onclick="switchTab('admin')">Admin Dashboard</div>
+            <div class="nav-tab" onclick="openSettings()">Settings</div>
+        </div>
+
+        <!-- Resident Dashboard -->
+        <div id="resident" class="tab-content active">
+            <div class="card" id="userDetailsResident">
+                <h3>👤 <span class="i18n-userDetails">Consumer Details</span></h3>
+                <div class="grid grid-3" style="margin-top:10px;">
+                    <div><strong class="i18n-consumerName">Consumer Name</strong><div id="ud-consumerName">–</div></div>
+                    <div><strong class="i18n-meterIdLabel">Meter ID / Service No</strong><div id="ud-meterId">–</div></div>
+                    <div><strong class="i18n-address">Address</strong><div id="ud-address">–</div></div>
+                    <div><strong class="i18n-circle">Circle</strong><div id="ud-circle">–</div></div>
+                    <div><strong class="i18n-state">State</strong><div id="ud-state">–</div></div>
+                    <div><strong class="i18n-tariffCategory">Tariff Category</strong><div id="ud-tariff">–</div></div>
+                    <div><strong class="i18n-sanctionedLoad">Sanctioned Load (kW)</strong><div id="ud-sanctioned">–</div></div>
+                    <div><strong class="i18n-connectedLoad">Connected Load (kW)</strong><div id="ud-connected">–</div></div>
+                    <div><strong class="i18n-billingCycle">Billing Cycle</strong><div id="ud-billingCycle">–</div></div>
+                </div>
+            </div>
+
+            <div id="notificationsCard" class="card" style="display:none;">
+                <h3>🔔 Notifications</h3>
+                <div id="notificationsList"></div>
+            </div>
+            <div class="card">
+                <h2>📊 Energy Usage Overview</h2>
+                <div class="input-group">
+                    <label for="meterId">Meter ID (Service No)</label>
+                    <input type="text" id="meterId" placeholder="Enter your Meter ID">
+                </div>
+                
+                <div class="file-upload" onclick="document.getElementById('csvFile').click()">
+                    <i class="fas fa-cloud-upload-alt" style="font-size: 2rem; margin-bottom: 10px; color: #667eea;"></i>
+                    <p>Click to upload CSV file or drag and drop</p>
+                    <p style="font-size: 0.9rem; color: #666;">Header should contain: usage/kWh/consumption</p>
+                    <input type="file" id="csvFile" accept=".csv" style="display: none;" onchange="handleCSVUpload(event)">
+                </div>
+
+                <div class="toggle-container">
+                    <span>Billing Mode:</span>
+                    <div class="toggle" id="billingToggle" onclick="toggleBillingMode()"></div>
+                    <span id="billingMode">Postpaid</span>
+                </div>
+
+                <div id="billingInfo" class="card" style="margin-top: 20px;">
+                    <h3>💳 Billing Information</h3>
+                    <div id="postpaidInfo">
+                        <p><strong>Bill Estimation:</strong> ₹2,450</p>
+                        <p><strong>Payment Due:</strong> 15th March 2024</p>
+                    </div>
+                    <div id="prepaidInfo" style="display: none;">
+                        <p><strong>Balance:</strong> 150 kWh (₹1,200)</p>
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Low balance! Please recharge soon.
+                        </div>
+                        <button class="btn btn-success" onclick="rechargeAccount()">Recharge Now</button>
+                    </div>
+                </div>
+
+                <div class="toggle-container" style="justify-content: space-between; align-items:center;">
+                    <div style="font-weight:600; color:#555;">Timeframe</div>
+                    <div class="timeframe-toggle" role="tablist" aria-label="Timeframe toggle">
+                        <button id="tf-day" class="active" onclick="updateTimeframe('day')" aria-selected="true">Day (Hour)</button>
+                        <button id="tf-week" onclick="updateTimeframe('week')" aria-selected="false">Week (Day)</button>
+                        <button id="tf-month" onclick="updateTimeframe('month')" aria-selected="false">Month (Week)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-3" id="kpiGrid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Allocation Used</div>
+                    <div class="kpi-value" id="kpi-allocation">0%</div>
+                    <i class="fas fa-chart-pie icon"></i>
+                    <span class="info-icon" title="Percentage of allocated energy consumed">ℹ️</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Predicted Usage</div>
+                    <div class="kpi-value" id="kpi-predicted">0 kWh</div>
+                    <i class="fas fa-crystal-ball icon"></i>
+                    <span class="info-icon" title="AI/ML prediction using ARIMA and Prophet models">ℹ️</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Avg per Day</div>
+                    <div class="kpi-value" id="kpi-avg">0 kWh</div>
+                    <i class="fas fa-calendar-day icon"></i>
+                    <span class="info-icon" title="Average daily energy consumption">ℹ️</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">CO₂ Saved</div>
+                    <div class="kpi-value" id="kpi-co2">0 kg</div>
+                    <i class="fas fa-leaf icon"></i>
+                    <span class="info-icon" title="Carbon dioxide emissions reduced through energy efficiency">ℹ️</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Cost (₹)</div>
+                    <div class="kpi-value" id="kpi-inr">₹0</div>
+                    <i class="fas fa-rupee-sign icon"></i>
+                    <span class="info-icon" title="Total energy cost in Indian Rupees">ℹ️</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Cost (USD)</div>
+                    <div class="kpi-value" id="kpi-usd">$0.00</div>
+                    <i class="fas fa-dollar-sign icon"></i>
+                    <span class="info-icon" title="Total energy cost in US Dollars">ℹ️</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>📈 Energy Usage Trend</h3>
+                <div class="chart-container">
+                    <canvas id="sparklineChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🍩 Energy Allocation</h3>
+                <div class="chart-container">
+                    <canvas id="donutChart"></canvas>
+                </div>
+            </div>
+
+            <div id="tipsCard" class="card" style="display:none;">
+                <h3>💡 Energy Saving Tips</h3>
+                <ul id="tipsList" style="margin-top:10px; padding-left:18px; line-height:1.6;"></ul>
+                <button class="btn" onclick="showMoreTips()" style="margin-top:10px;">Show More Tips</button>
+            </div>
+        </div>
+
+        <!-- Rewards & Gamification -->
+        <div id="rewards" class="tab-content">
+            <div class="card">
+                <h2>🎮 Rewards & Gamification</h2>
+                <div id="rewardsHeaderAlert" class="alert alert-success" style="display:none;">
+                    <i class="fas fa-trophy"></i>
+                    Congratulations! You've saved 12.5 kg CO₂ this month!
+                </div>
+                <div id="rewardsEmpty" class="empty-state">
+                    <i class="fas fa-database"></i>
+                    <p>No Data / Upload CSV to view rewards</p>
+                </div>
+            </div>
+
+            <div id="rewardsContent" class="grid grid-2" style="display:none;">
+                <div class="card">
+                    <h3>📊 Weekly Energy Usage</h3>
+                    <div class="chart-container">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                    <button class="btn" onclick="exportChart('barChart')">Export as PNG</button>
+                </div>
+
+                <div class="card">
+                    <h3>🌱 Green Score</h3>
+                    <div style="text-align: center; padding: 40px;">
+                        <div id="greenScoreValue" style="font-size: 4rem; color: #4CAF50; margin-bottom: 20px;">0</div>
+                        <p style="font-size: 1.2rem; color: #666;">Excellent! Keep it up!</p>
+                        <div style="background: #e0e0e0; height: 10px; border-radius: 5px; margin: 20px 0;">
+                            <div id="greenScoreBar" style="background: linear-gradient(90deg, #4CAF50 0%, #8BC34A 100%); height: 100%; width: 0%; border-radius: 5px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="renewableImpactCard" class="card" style="display:none;">
+                <h3>☀️ Renewable Energy Impact</h3>
+                <div class="grid grid-2">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Solar kWh Saved</div>
+                        <div class="kpi-value" id="solarSaved">0</div>
+                        <i class="fas fa-sun icon"></i>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">CO₂ Reduced</div>
+                        <div class="kpi-value" id="co2Reduced">0 kg</div>
+                        <i class="fas fa-leaf icon"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🎁 Claim Your Reward</h3>
+                <p>You have earned 150 eco-points this month!</p>
+                <button class="btn btn-success" onclick="claimReward()">Claim Reward</button>
+                <div id="rewardMessage" style="display: none; margin-top: 15px;">
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i>
+                        Reward claimed successfully! 150 points added to your account.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Dashboard -->
+        <div id="admin" class="tab-content">
+            <div class="card">
+                <h2>👨‍💼 Admin Dashboard</h2>
+                <p>Energy management and forecasting for administrators</p>
+            </div>
+
+            <div class="card" id="userDetailsAdmin">
+                <h3>👤 <span class="i18n-userDetails">Consumer Details</span></h3>
+                <div class="grid grid-3" style="margin-top:10px;">
+                    <div><strong class="i18n-consumerName">Consumer Name</strong><div id="udA-consumerName">–</div></div>
+                    <div><strong class="i18n-meterIdLabel">Meter ID / Service No</strong><div id="udA-meterId">–</div></div>
+                    <div><strong class="i18n-address">Address</strong><div id="udA-address">–</div></div>
+                    <div><strong class="i18n-circle">Circle</strong><div id="udA-circle">–</div></div>
+                    <div><strong class="i18n-state">State</strong><div id="udA-state">–</div></div>
+                    <div><strong class="i18n-tariffCategory">Tariff Category</strong><div id="udA-tariff">–</div></div>
+                    <div><strong class="i18n-sanctionedLoad">Sanctioned Load (kW)</strong><div id="udA-sanctioned">–</div></div>
+                    <div><strong class="i18n-connectedLoad">Connected Load (kW)</strong><div id="udA-connected">–</div></div>
+                    <div><strong class="i18n-billingCycle">Billing Cycle</strong><div id="udA-billingCycle">–</div></div>
+                </div>
+            </div>
+
+            <div id="adminEmpty" class="empty-state">
+                <i class="fas fa-database"></i>
+                <p>No Data / Upload CSV to view admin forecasts</p>
+            </div>
+
+            <div id="adminKpis" class="grid grid-3" style="display:none;">
+                <div class="kpi-card">
+                    <div class="kpi-label">Next Day Demand</div>
+                    <div class="kpi-value" id="kpi-nextday">0 kWh</div>
+                    <i class="fas fa-chart-line icon"></i>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Next Week Avg</div>
+                    <div class="kpi-value" id="kpi-nextweek">0 kWh</div>
+                    <i class="fas fa-calendar-week icon"></i>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Next Month Forecast</div>
+                    <div class="kpi-value" id="kpi-nextmonth">0 kWh</div>
+                    <i class="fas fa-chart-area icon"></i>
+                </div>
+            </div>
+
+            <div id="adminTrendCard" class="card" style="display:none;">
+                <h3>📈 Energy Trend Analysis</h3>
+                <div class="chart-container">
+                    <canvas id="lineChart"></canvas>
+                </div>
+                <div style="margin-top: 20px;">
+                    <button class="btn" onclick="exportCSV()">Export CSV</button>
+                    <button class="btn btn-warning" onclick="exportPDF()">Export PDF</button>
+                </div>
+            </div>
+
+            <div id="solarSavingsCard" class="card" style="display:none;">
+                <h3>☀️ Solar Savings Overview</h3>
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Solar Savings</div>
+                    <div class="kpi-value" id="kpi-solar-savings">₹0</div>
+                    <i class="fas fa-sun icon"></i>
+                </div>
+            </div>
+
+            <div id="forecastingCard" class="card" style="display:none;">
+                <h3>🔮 AI/ML Forecasting Analysis <span class="info-icon" title="Advanced forecasting using ARIMA and Prophet models">ℹ️</span></h3>
+                <div class="grid grid-2">
+                    <div class="forecast-model">
+                        <h4>ARIMA Model <span class="info-icon" title="AutoRegressive Integrated Moving Average - statistical forecasting">ℹ️</span></h4>
+                        <div class="metrics-grid">
+                            <div class="metric-item">
+                                <span class="metric-label">RMSE</span>
+                                <span class="metric-value" id="arima-rmse">1.05 kWh</span>
+                                <span class="metric-desc">Root Mean Square Error</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">MAE</span>
+                                <span class="metric-value" id="arima-mae">0.72 kWh</span>
+                                <span class="metric-desc">Mean Absolute Error</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">MAPE</span>
+                                <span class="metric-value" id="arima-mape">7.5%</span>
+                                <span class="metric-desc">Mean Absolute Percentage Error</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="forecast-model">
+                        <h4>Prophet Model <span class="info-icon" title="Facebook's Prophet - robust forecasting for time series">ℹ️</span></h4>
+                        <div class="metrics-grid">
+                            <div class="metric-item">
+                                <span class="metric-label">RMSE</span>
+                                <span class="metric-value" id="prophet-rmse">0.89 kWh</span>
+                                <span class="metric-desc">Root Mean Square Error</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">MAE</span>
+                                <span class="metric-value" id="prophet-mae">0.61 kWh</span>
+                                <span class="metric-desc">Mean Absolute Error</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">MAPE</span>
+                                <span class="metric-value" id="prophet-mape">6.2%</span>
+                                <span class="metric-desc">Mean Absolute Percentage Error</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="forecast-note">
+                    <p><strong>Note:</strong> Lower values indicate better forecasting accuracy. Prophet typically performs better for seasonal patterns.</p>
+                </div>
+            </div>
+
+            <div id="solarGenerationCard" class="card" style="display:none;">
+                <h3>☀️ Solar Generation vs Consumption <span class="info-icon" title="Renewable energy generation compared to consumption">ℹ️</span></h3>
+                <div class="chart-container">
+                    <canvas id="solarChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Panel -->
+    <div class="settings-overlay" id="settingsOverlay" onclick="closeSettings()"></div>
+    <div class="settings-panel" id="settingsPanel">
+        <h2>⚙️ Settings</h2>
+        <button class="close" onclick="closeSettings()">&times;</button>
+        
+        <div class="language-selector">
+            <label for="languageSelect">Language / भाषा</label>
+            <select id="languageSelect" onchange="changeLanguage()">
+                <option value="en">English</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="bn">বাংলা (Bengali)</option>
+                <option value="te">తెలుగు (Telugu)</option>
+                <option value="mr">मराठी (Marathi)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="ur">اردو (Urdu)</option>
+                <option value="gu">ગુજરાતી (Gujarati)</option>
+                <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                <option value="or">ଓଡ଼ିଆ (Odia)</option>
+                <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+                <option value="as">অসমীয়া (Assamese)</option>
+                <option value="ml">മലയാളം (Malayalam)</option>
+                <option value="ne">नेपाली (Nepali)</option>
+                <option value="sd">سنڌي (Sindhi)</option>
+                <option value="sa">संस्कृतम् (Sanskrit)</option>
+                <option value="ks">کٲشُر (Kashmiri)</option>
+                <option value="bo">བོད་ཡིག (Tibetan)</option>
+                <option value="brx">बड़ो (Bodo)</option>
+                <option value="mni">মৈতৈলোন্ (Manipuri)</option>
+                <option value="sat">ᱥᱟᱱᱛᱟᱲᱤ (Santali)</option>
+            </select>
+        </div>
+
+        <div class="dark-mode-toggle">
+            <span>Dark Mode</span>
+            <div class="toggle" id="darkModeToggle" onclick="toggleDarkMode()"></div>
+        </div>
+
+        <div style="margin-top: 30px;">
+            <h3>🔐 Login</h3>
+            <button class="btn" onclick="openGoogleLogin()">Login with Google</button>
+        </div>
+
+        <div style="margin-top: 30px;">
+            <h3>ℹ️ About EcoGrid</h3>
+            <p style="font-size: 0.9rem; color: #666; line-height: 1.5;">
+                EcoGrid is a smart energy dashboard designed for India's energy management needs. 
+                It helps residents, institutions, and administrators monitor and optimize energy usage 
+                while promoting renewable energy adoption.
+            </p>
+        </div>
+    </div>
+
+    <!-- Google Login Modal -->
+    <div id="googleLoginModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeGoogleLogin()">&times;</span>
+            <h2>🔐 Login with Google</h2>
+            <p>This is a prototype login modal. In a real implementation, this would connect to Google OAuth.</p>
+            <div style="margin: 20px 0;">
+                <i class="fab fa-google" style="font-size: 3rem; color: #4285f4; margin-bottom: 15px;"></i>
+            </div>
+            <button class="btn" onclick="simulateGoogleLogin()">Continue with Google</button>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentTab = 'resident';
+        let isDarkMode = false;
+        let billingMode = 'postpaid';
+        let charts = {};
+        let dataLoaded = false;
+        let timeframe = 'day'; // 'day'|'week'|'month'
+        let dataset = [];
+        let selectedUser = null;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            setEmptyStateUI();
+            addAnimations();
+            tryFetchSampleCSV();
+            attachMeterIdListener();
+        });
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            
+            // Find the correct tab button (handle nested elements)
+            const tabButtons = document.querySelectorAll('.nav-tab');
+            tabButtons.forEach(btn => {
+                if (btn.textContent.includes(tabName === 'resident' ? 'Resident' : 
+                                           tabName === 'rewards' ? 'Rewards' : 
+                                           tabName === 'admin' ? 'Admin' : 'Settings')) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            currentTab = tabName;
+
+            // Add fade-in animation
+            document.getElementById(tabName).classList.add('fade-in');
+            setTimeout(() => {
+                document.getElementById(tabName).classList.remove('fade-in');
+            }, 500);
+        }
+
+        // Initialize all charts
+        function initializeCharts() {
+            initializeDonutChart();
+            initializeSparklineChart();
+            initializeBarChart();
+            initializeLineChart();
+            initializeSolarChart();
+        }
+
+        // Donut Chart
+        function initializeDonutChart() {
+            const ctx = document.getElementById('donutChart').getContext('2d');
+            charts.donut = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Used', 'Remaining'],
+                    datasets: [{
+                        data: [68, 32],
+                        backgroundColor: ['#667eea', '#e0e0e0'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+                    animation: {
+                        animateRotate: true,
+                        duration: 2000
+                    }
+                }
+            });
+        }
+
+        // Sparkline Chart
+        function initializeSparklineChart() {
+            const ctx = document.getElementById('sparklineChart').getContext('2d');
+            charts.sparkline = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true
+                        },
+                        y: {
+                            display: true
+                        }
+                    },
+                    animation: {
+                        duration: 2000,
+                        easing: 'easeInOutQuart'
+                    }
+                }
+            });
+        }
+
+        // Bar Chart
+        function initializeBarChart() {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            charts.bar = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Energy Usage (kWh)',
+                        data: [],
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: '#667eea',
+                        borderWidth: 1,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'kWh'
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 2000,
+                        easing: 'easeInOutBounce'
+                    }
+                }
+            });
+        }
+
+        // Line Chart
+        function initializeLineChart() {
+            const ctx = document.getElementById('lineChart').getContext('2d');
+            charts.line = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Energy Usage',
+                        data: [],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Solar Generation',
+                        data: [],
+                        borderColor: '#4CAF50',
+                        backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'kWh'
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 2000,
+                        easing: 'easeInOutQuart'
+                    }
+                }
+            });
+        }
+
+        // Solar Chart (Generation vs Consumption)
+        function initializeSolarChart() {
+            const ctx = document.getElementById('solarChart').getContext('2d');
+            charts.solar = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Energy Consumption',
+                        data: [],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Solar Generation',
+                        data: [],
+                        borderColor: '#4CAF50',
+                        backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Forecasted Usage',
+                        data: [],
+                        borderColor: '#ff9800',
+                        backgroundColor: 'rgba(255, 152, 0, 0.1)',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        fill: false,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'kWh'
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 2000,
+                        easing: 'easeInOutQuart'
+                    }
+                }
+            });
+        }
+
+        // Billing mode toggle
+        function toggleBillingMode() {
+            const toggle = document.getElementById('billingToggle');
+            const modeText = document.getElementById('billingMode');
+            const postpaidInfo = document.getElementById('postpaidInfo');
+            const prepaidInfo = document.getElementById('prepaidInfo');
+
+            billingMode = billingMode === 'postpaid' ? 'prepaid' : 'postpaid';
+            toggle.classList.toggle('active');
+            modeText.textContent = billingMode.charAt(0).toUpperCase() + billingMode.slice(1);
+
+            if (billingMode === 'prepaid') {
+                postpaidInfo.style.display = 'none';
+                prepaidInfo.style.display = 'block';
+            } else {
+                postpaidInfo.style.display = 'block';
+                prepaidInfo.style.display = 'none';
+            }
+        }
+
+        // CSV Upload handler
+        function handleCSVUpload(event) {
+            const file = event.target.files[0];
+            if (file && file.type === 'text/csv') {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const csv = e.target.result;
+                    parseCSVData(csv);
+                };
+                reader.readAsText(file);
+            } else {
+                alert('Please select a valid CSV file.');
+            }
+        }
+
+        // Parse CSV data
+        function parseCSVData(csv) {
+            const lines = csv.trim().split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+            dataset = lines.slice(1).map(line => {
+                const cols = splitCSV(line);
+                const obj = {};
+                headers.forEach((h, i) => obj[h] = cols[i]);
+                // Numeric parsing for both legacy and official formats
+                const numericKeys = ['allocationUsedPct','predictedUsageKWh','avgPerDayKWh','co2SavedKg','costINR','costUSD','balanceKWh','balanceINR','billEstINR','adminNextDayKWh','adminNextWeekKWh','adminNextMonthKWh','solarKWhSaved','solarCO2ReducedKg','greenScore','solarSavingsINR',
+                    'sanctionedLoadKW','connectedLoadKW','previousReading','currentReading','unitsConsumed','billAmountINR'];
+                numericKeys.forEach(k => { if (obj[k] !== undefined && obj[k] !== '') obj[k] = Number(obj[k]); });
+                // Arrays
+                obj.trendHourly = (obj.trendHourly||'').split(';').filter(Boolean).map(Number);
+                obj.trendDaily = (obj.trendDaily||'').split(';').filter(Boolean).map(Number);
+                obj.trendWeekly = (obj.trendWeekly||'').split(';').filter(Boolean).map(Number);
+                obj.weeklyBars = (obj.weeklyBars||'').split(';').filter(Boolean).map(Number);
+
+                // Map official bill fields into existing fields where relevant
+                if (headers.includes('billAmountINR')) obj.costINR = obj.billAmountINR;
+                if (headers.includes('avgPerDayKWh')) obj.avgPerDayKWh = obj.avgPerDayKWh;
+                if (headers.includes('co2SavedKg')) obj.co2SavedKg = obj.co2SavedKg;
+                if (headers.includes('dueDate')) obj.paymentDue = obj.dueDate;
+                if (headers.includes('unitsConsumed') && !obj.predictedUsageKWh) obj.predictedUsageKWh = obj.unitsConsumed;
+                // Keep user details as-is: consumerName,address,circle,state,tariffCategory,sanctionedLoadKW,connectedLoadKW,billingCycle
+                return obj;
+            });
+
+            const meter = document.getElementById('meterId').value.trim();
+            selectedUser = dataset.find(d => d.meterId === meter) || dataset[0] || null;
+            dataLoaded = !!selectedUser;
+            if (dataLoaded) {
+                renderAll();
+                showAlert('CSV data loaded successfully!', 'success');
+            } else {
+                setEmptyStateUI();
+                showAlert('No matching user found in CSV.', 'warning');
+            }
+        }
+
+        function splitCSV(line) {
+            // Simple CSV splitter supporting quoted commas
+            const result = [];
+            let cur = '';
+            let inQuotes = false;
+            for (let i=0;i<line.length;i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    inQuotes = !inQuotes;
+                } else if (ch === ',' && !inQuotes) {
+                    result.push(cur);
+                    cur = '';
+                } else {
+                    cur += ch;
+                }
+            }
+            result.push(cur);
+            return result.map(s => s.trim());
+        }
+
+        function renderAll() {
+            if (!selectedUser) { setEmptyStateUI(); return; }
+            // KPIs
+            setText('kpi-allocation', `${selectedUser.allocationUsedPct||0}%`);
+            setText('kpi-predicted', `${fmt(selectedUser.predictedUsageKWh)} kWh`);
+            setText('kpi-avg', `${fmt(selectedUser.avgPerDayKWh)} kWh`);
+            setText('kpi-co2', `${fmt(selectedUser.co2SavedKg)} kg`);
+            setText('kpi-inr', `₹${fmt(selectedUser.costINR)}`);
+            setText('kpi-usd', `$${Number(selectedUser.costUSD||0).toFixed(2)}`);
+
+            // User Details (Resident + Admin)
+            setText('ud-consumerName', selectedUser.consumerName || '–');
+            setText('ud-meterId', selectedUser.meterId || '–');
+            setText('ud-address', selectedUser.address || '–');
+            setText('ud-circle', selectedUser.circle || '–');
+            setText('ud-state', selectedUser.state || '–');
+            setText('ud-tariff', selectedUser.tariffCategory || '–');
+            setText('ud-sanctioned', selectedUser.sanctionedLoadKW!=null? fmt(selectedUser.sanctionedLoadKW): '–');
+            setText('ud-connected', selectedUser.connectedLoadKW!=null? fmt(selectedUser.connectedLoadKW): '–');
+            setText('ud-billingCycle', selectedUser.billingCycle || '–');
+
+            setText('udA-consumerName', selectedUser.consumerName || '–');
+            setText('udA-meterId', selectedUser.meterId || '–');
+            setText('udA-address', selectedUser.address || '–');
+            setText('udA-circle', selectedUser.circle || '–');
+            setText('udA-state', selectedUser.state || '–');
+            setText('udA-tariff', selectedUser.tariffCategory || '–');
+            setText('udA-sanctioned', selectedUser.sanctionedLoadKW!=null? fmt(selectedUser.sanctionedLoadKW): '–');
+            setText('udA-connected', selectedUser.connectedLoadKW!=null? fmt(selectedUser.connectedLoadKW): '–');
+            setText('udA-billingCycle', selectedUser.billingCycle || '–');
+
+            // Billing
+            const post = document.getElementById('postpaidInfo');
+            const pre = document.getElementById('prepaidInfo');
+            if ((selectedUser.billingMode||'postpaid').toLowerCase() === 'prepaid') {
+                if (!document.getElementById('billingToggle').classList.contains('active')) toggleBillingMode();
+                pre.querySelector('p strong').nextSibling;
+                pre.querySelector('p').innerHTML = `<strong>Balance:</strong> ${fmt(selectedUser.balanceKWh)} kWh (₹${fmt(selectedUser.balanceINR)})`;
+            } else {
+                if (document.getElementById('billingToggle').classList.contains('active')) toggleBillingMode();
+                post.children[0].innerHTML = `<strong>Bill Estimation:</strong> ₹${fmt(selectedUser.billEstINR)}`;
+                post.children[1].innerHTML = `<strong>Payment Due:</strong> ${selectedUser.paymentDue||'-'}`;
+            }
+
+            // Charts based on timeframe
+            updateChartsForTimeframe();
+
+            // Notifications + Tips
+            renderNotifications();
+            renderTips();
+
+            // Rewards
+            document.getElementById('rewardsEmpty').style.display = 'none';
+            document.getElementById('rewardsContent').style.display = '';
+            document.getElementById('renewableImpactCard').style.display = '';
+            document.getElementById('rewardsHeaderAlert').style.display = '';
+            setText('greenScoreValue', `${fmt(selectedUser.greenScore)}`);
+            document.getElementById('greenScoreBar').style.width = `${Math.min(100, Number(selectedUser.greenScore||0))}%`;
+            setText('solarSaved', `${fmt(selectedUser.solarKWhSaved)}`);
+            setText('co2Reduced', `${fmt(selectedUser.solarCO2ReducedKg)} kg`);
+
+            // Admin
+            document.getElementById('adminEmpty').style.display = 'none';
+            document.getElementById('adminKpis').style.display = '';
+            document.getElementById('adminTrendCard').style.display = '';
+            document.getElementById('solarSavingsCard').style.display = '';
+            document.getElementById('forecastingCard').style.display = '';
+            document.getElementById('solarGenerationCard').style.display = '';
+            setText('kpi-nextday', `${fmt(selectedUser.adminNextDayKWh)} kWh`);
+            setText('kpi-nextweek', `${fmt(selectedUser.adminNextWeekKWh)} kWh`);
+            setText('kpi-nextmonth', `${fmt(selectedUser.adminNextMonthKWh)} kWh`);
+            setText('kpi-solar-savings', `₹${fmt(selectedUser.solarSavingsINR)}`);
+
+            // Update solar chart with forecasted data
+            updateSolarChart();
+        }
+
+        function setEmptyStateUI() {
+            // KPIs
+            ['kpi-allocation','kpi-predicted','kpi-avg','kpi-co2','kpi-inr','kpi-usd'].forEach(id => setText(id, id==='kpi-usd' ? '$0.00' : id==='kpi-inr' ? '₹0' : /allocation/.test(id)?'0%':'0'));
+            // Billing reset
+            document.getElementById('postpaidInfo').children[0].innerHTML = '<strong>Bill Estimation:</strong> ₹0';
+            document.getElementById('postpaidInfo').children[1].innerHTML = '<strong>Payment Due:</strong> -';
+            document.getElementById('prepaidInfo').querySelector('p').innerHTML = '<strong>Balance:</strong> 0 kWh (₹0)';
+
+            // Charts clear
+            updateChart(charts.sparkline, [], []);
+            updateChart(charts.bar, [], []);
+            updateDonut(0, 100);
+
+            // Rewards/Admin gating
+            document.getElementById('rewardsContent').style.display = 'none';
+            document.getElementById('renewableImpactCard').style.display = 'none';
+            document.getElementById('rewardsHeaderAlert').style.display = 'none';
+            document.getElementById('rewardsEmpty').style.display = '';
+
+            document.getElementById('adminKpis').style.display = 'none';
+            document.getElementById('adminTrendCard').style.display = 'none';
+            document.getElementById('solarSavingsCard').style.display = 'none';
+            document.getElementById('forecastingCard').style.display = 'none';
+            document.getElementById('solarGenerationCard').style.display = 'none';
+            document.getElementById('adminEmpty').style.display = '';
+
+            // Reset user details cards to dashes
+            ['ud-consumerName','ud-meterId','ud-address','ud-circle','ud-state','ud-tariff','ud-sanctioned','ud-connected','ud-billingCycle',
+             'udA-consumerName','udA-meterId','udA-address','udA-circle','udA-state','udA-tariff','udA-sanctioned','udA-connected','udA-billingCycle']
+                .forEach(id => setText(id, '–'));
+
+            // Hide notifications and tips
+            const notif = document.getElementById('notificationsCard');
+            const tips = document.getElementById('tipsCard');
+            if (notif) notif.style.display = 'none';
+            if (tips) tips.style.display = 'none';
+            const dot = document.getElementById('navBellDot');
+            if (dot) dot.style.display = 'none';
+        }
+
+        // Notifications logic
+        function renderNotifications() {
+            const list = document.getElementById('notificationsList');
+            const card = document.getElementById('notificationsCard');
+            const dot = document.getElementById('navBellDot');
+            if (!selectedUser || !list || !card) return;
+
+            list.innerHTML = '';
+            const alerts = [];
+
+            // Low Balance (prepaid)
+            const isPrepaid = (selectedUser.billingMode||'postpaid').toLowerCase() === 'prepaid';
+            if (isPrepaid && Number(selectedUser.balanceKWh||0) < 100) {
+                alerts.push(`<div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> Low balance: ${Number(selectedUser.balanceKWh||0)} kWh. Please recharge.</div>`);
+            }
+
+            // High Usage vs today's avg
+            const today = (selectedUser.trendDaily||[])[(selectedUser.trendDaily||[]).length-1] || 0;
+            if (Number(today) > Number(selectedUser.avgPerDayKWh||0)) {
+                alerts.push(`<div class="alert alert-warning" style="border-left:4px solid #f44336;"><i class="fas fa-bolt"></i> High usage today: ${today} kWh exceeds avg ${selectedUser.avgPerDayKWh||0} kWh.</div>`);
+            }
+
+            // Payment Reminder within 3 days
+            if (selectedUser.paymentDue) {
+                const days = daysUntil(selectedUser.paymentDue);
+                if (days != null && days >= 0 && days <= 3) {
+                    alerts.push(`<div class="alert alert-warning"><i class="fas fa-calendar-alt"></i> Payment due in ${days} day(s): ${selectedUser.paymentDue}.</div>`);
+                }
+            }
+
+            // Solar tip
+            if (Number(selectedUser.solarKWhSaved||0) > 0) {
+                alerts.push(`<div class="alert alert-success"><i class="fas fa-sun"></i> Great time to use appliances – solar energy available!</div>`);
+            }
+
+            if (alerts.length) {
+                list.innerHTML = alerts.join('');
+                card.style.display = '';
+                card.classList.add('fade-in');
+                if (dot) dot.style.display = '';
+                setTimeout(()=> card.classList.remove('fade-in'), 500);
+            } else {
+                card.style.display = 'none';
+                if (dot) dot.style.display = 'none';
+            }
+        }
+
+        function daysUntil(dateStr) {
+            // Accepts formats like '15 Jan 2025' or '15th March 2024'
+            try {
+                const normalized = String(dateStr).replace(/(st|nd|rd|th)/gi,'');
+                const due = new Date(normalized);
+                if (isNaN(due.getTime())) return null;
+                const today = new Date();
+                const diff = Math.ceil((due - today) / (1000*60*60*24));
+                return diff;
+            } catch (_) { return null; }
+        }
+
+        // Tips logic
+        const tips = [
+            'Set AC to 24–26°C to save power.',
+            'Use LED bulbs instead of CFL/incandescent.',
+            'Switch off appliances completely; avoid standby.',
+            'Run washing machine with full loads.',
+            'Use pressure cookers to reduce cooking time.',
+            'Dry clothes in sunlight instead of dryer.',
+            'Install solar water heater if feasible.',
+            'Use ceiling fans before turning on AC.',
+            'Seal doors/windows to prevent air leaks.',
+            'Clean AC filters monthly during summers.',
+            'Use inverter refrigerators for better efficiency.',
+            'Iron clothes in batches to reduce reheating.',
+            'Use natural light during daytime.',
+            'Turn off geyser after water heats up.',
+            'Use induction cooktops for efficient cooking.',
+            'Unplug chargers when not in use.',
+            'Keep fridge at 3–5°C and freezer at -15 to -18°C.',
+            'Defrost freezers regularly to improve efficiency.',
+            'Plant shade trees to lower cooling needs.',
+            'Use timers/smart plugs for outdoor lights.',
+            'Check star ratings before buying appliances.',
+            'Use task lighting instead of lighting whole rooms.'
+        ];
+        let tipsIndex = 0;
+
+        function renderTips() {
+            const ul = document.getElementById('tipsList');
+            const card = document.getElementById('tipsCard');
+            if (!ul || !card) return;
+            if (!selectedUser) { card.style.display = 'none'; return; }
+            const count = 6; // show 6 tips at a time
+            const items = pickTips(count);
+            ul.innerHTML = items.map(t => `<li>${t}</li>`).join('');
+            card.style.display = '';
+            card.classList.add('fade-in');
+            setTimeout(()=> card.classList.remove('fade-in'), 500);
+        }
+
+        function pickTips(n) {
+            const res = [];
+            for (let i=0;i<n;i++) {
+                res.push(tips[(tipsIndex + i) % tips.length]);
+            }
+            return res;
+        }
+
+        function showMoreTips() {
+            tipsIndex = (tipsIndex + 5) % tips.length;
+            renderTips();
+        }
+
+        function updateChartsForTimeframe() {
+            if (!selectedUser) { setEmptyStateUI(); return; }
+            let labels = [];
+            let data = [];
+            if (timeframe === 'day') {
+                labels = Array.from({length: selectedUser.trendHourly.length}, (_,i)=>`${i}:00`);
+                data = selectedUser.trendHourly;
+            } else if (timeframe === 'week') {
+                labels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].slice(0, selectedUser.trendDaily.length);
+                data = selectedUser.trendDaily;
+            } else {
+                labels = ['Week 1','Week 2','Week 3','Week 4'].slice(0, selectedUser.trendWeekly.length);
+                data = selectedUser.trendWeekly;
+            }
+            updateChart(charts.sparkline, labels, data);
+            updateChart(charts.bar, ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], selectedUser.weeklyBars||[]);
+            updateChart(charts.line, labels, data, selectedUser.trendWeekly||[], 1);
+            updateDonut(selectedUser.allocationUsedPct||0, 100 - (selectedUser.allocationUsedPct||0));
+
+            updateKpisForTimeframe();
+        }
+
+        // Update solar chart with forecasted vs actual data
+        function updateSolarChart() {
+            if (!selectedUser || !charts.solar) return;
+            const labels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+            const consumption = selectedUser.weeklyBars || [];
+            const solarGen = (selectedUser.solarKWhSaved || 0) > 0 ? 
+                consumption.map(c => c * 0.3) : // 30% solar generation if available
+                new Array(consumption.length).fill(0);
+            const forecasted = consumption.map(c => c * 1.1); // 10% higher forecast
+            
+            updateChart(charts.solar, labels, consumption, solarGen, 1);
+            if (charts.solar.data.datasets[2]) {
+                charts.solar.data.datasets[2].data = forecasted;
+                charts.solar.update();
+            }
+        }
+
+        function updateChart(chart, labels, data, data2 = [], datasetIndex2 = 0) {
+            if (!chart) return;
+            chart.data.labels = labels;
+            chart.data.datasets[0].data = data;
+            if (chart.data.datasets[1]) {
+                chart.data.datasets[1].data = data2;
+            }
+            chart.update();
+        }
+
+        function updateDonut(used, remaining) {
+            if (!charts.donut) return;
+            charts.donut.data.datasets[0].data = [used, Math.max(0, remaining)];
+            charts.donut.update();
+        }
+
+        function updateTimeframe(tf) {
+            timeframe = tf;
+            ['tf-day','tf-week','tf-month'].forEach(id => document.getElementById(id).classList.remove('active'));
+            document.getElementById(`tf-${tf}`).classList.add('active');
+            updateChartsForTimeframe();
+        }
+
+        function sum(arr) { return (arr||[]).reduce((a,b)=> a + (Number(b)||0), 0); }
+
+        function updateKpisForTimeframe() {
+            if (!selectedUser) return;
+            let predicted = 0;
+            let avgPerDay = selectedUser.avgPerDayKWh || 0;
+            if (timeframe === 'day') {
+                predicted = sum(selectedUser.trendHourly);
+            } else if (timeframe === 'week') {
+                predicted = sum(selectedUser.trendDaily);
+            } else {
+                predicted = sum(selectedUser.trendWeekly);
+            }
+            setText('kpi-predicted', `${fmt(predicted)} kWh`);
+            setText('kpi-avg', `${fmt(avgPerDay)} kWh`);
+        }
+
+        function attachMeterIdListener() {
+            const input = document.getElementById('meterId');
+            input.addEventListener('change', ()=> selectUserByMeter());
+            input.addEventListener('keyup', (e)=> { if (e.key==='Enter') selectUserByMeter(); });
+        }
+
+        function selectUserByMeter() {
+            const meter = document.getElementById('meterId').value.trim();
+            if (!dataset.length) { showAlert('Please upload CSV first.', 'warning'); return; }
+            const found = dataset.find(d => d.meterId === meter);
+            if (found) {
+                selectedUser = found;
+                dataLoaded = true;
+                renderAll();
+            } else {
+                showAlert('No matching user found in CSV.', 'warning');
+            }
+        }
+
+        function tryFetchSampleCSV() {
+            fetch('ecogrid_data.csv').then(r => {
+                if (!r.ok) throw new Error('no sample');
+                return r.text();
+            }).then(text => {
+                parseCSVData(text);
+            }).catch(() => {/* ignore */});
+        }
+
+        function setText(id, text) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        }
+
+        function fmt(n) { return isFinite(n) ? Number(n).toLocaleString('en-IN') : '0'; }
+
+        // Settings panel
+        function openSettings() {
+            document.getElementById('settingsOverlay').classList.add('open');
+            document.getElementById('settingsPanel').classList.add('open');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsOverlay').classList.remove('open');
+            document.getElementById('settingsPanel').classList.remove('open');
+        }
+
+        // Language change
+        function changeLanguage() {
+            const selectedLang = document.getElementById('languageSelect').value;
+            const dict = i18n[selectedLang] || i18n.en;
+            // Header
+            document.querySelector('.header h1').innerHTML = `🌱 ${dict.title || 'EcoGrid'}`;
+            document.querySelector('.header p').textContent = dict.smartEnergy || '';
+            // Tabs
+            const tabs = document.querySelectorAll('.nav-tabs .nav-tab');
+            if (tabs[0]) tabs[0].textContent = dict.residentTab || tabs[0].textContent;
+            if (tabs[1]) tabs[1].textContent = dict.rewardsTab || tabs[1].textContent;
+            if (tabs[2]) tabs[2].textContent = dict.adminTab || tabs[2].textContent;
+            if (tabs[3]) tabs[3].textContent = dict.settingsTab || tabs[3].textContent;
+            // Resident
+            document.querySelector('#resident h2').textContent = `📊 ${dict.energyOverview || 'Energy Usage Overview'}`;
+            document.querySelector("label[for='meterId']").textContent = dict.meterId || '';
+            document.querySelector('#billingInfo h3').textContent = `💳 ${dict.billingInformation || 'Billing Information'}`;
+            document.querySelector(".toggle-container span").textContent = `${dict.billingMode || 'Billing Mode'}:`;
+            document.getElementById('billingMode').textContent = dict.postpaid || 'Postpaid';
+            // KPI labels
+            const labels = document.querySelectorAll('#kpiGrid .kpi-card .kpi-label');
+            const map = [dict.allocationUsed, dict.predictedUsage, dict.avgPerDay, dict.co2Saved, dict.costINR, dict.costUSD];
+            labels.forEach((el, i) => { if (map[i]) el.textContent = map[i]; });
+            // Charts headings
+            document.querySelectorAll('#resident .card h3')[0].textContent = `📈 ${dict.energyTrend || 'Energy Usage Trend'}`;
+            document.querySelectorAll('#resident .card h3')[1].textContent = `🍩 ${dict.energyAllocation || 'Energy Allocation'}`;
+            // Rewards/Admin
+            document.querySelector('#rewards h2').textContent = `🎮 ${dict.rewardsTab || 'Rewards & Gamification'}`;
+            document.querySelector('#rewardsContent .card h3').textContent = `📊 ${dict.weeklyUsage || 'Weekly Energy Usage'}`;
+            document.querySelector('#rewardsContent .btn').textContent = dict.exportPng || 'Export as PNG';
+            document.querySelectorAll('#rewards .card h3')[1].textContent = `🌱 ${dict.greenScore || 'Green Score'}`;
+            document.querySelector('#renewableImpactCard h3').textContent = `☀️ ${dict.renewableImpact || 'Renewable Energy Impact'}`;
+            document.querySelectorAll('#renewableImpactCard .kpi-label')[0].textContent = dict.solarSaved || 'Solar kWh Saved';
+            document.querySelectorAll('#renewableImpactCard .kpi-label')[1].textContent = dict.co2Reduced || 'CO₂ Reduced';
+            document.querySelectorAll('#admin .card h2')[0].textContent = `👨‍💼 ${dict.adminHeading || 'Admin Dashboard'}`;
+            document.querySelectorAll('#admin .card p')[0].textContent = dict.adminSub || '';
+            const adminKpiLabels = document.querySelectorAll('#adminKpis .kpi-label');
+            if (adminKpiLabels[0]) adminKpiLabels[0].textContent = dict.nextDay || adminKpiLabels[0].textContent;
+            if (adminKpiLabels[1]) adminKpiLabels[1].textContent = dict.nextWeek || adminKpiLabels[1].textContent;
+            if (adminKpiLabels[2]) adminKpiLabels[2].textContent = dict.nextMonth || adminKpiLabels[2].textContent;
+            document.querySelector('#adminTrendCard h3').textContent = `📈 ${dict.trendAnalysis || 'Energy Trend Analysis'}`;
+            const adminButtons = document.querySelectorAll('#adminTrendCard .btn');
+            if (adminButtons[0]) adminButtons[0].textContent = dict.exportCsv || 'Export CSV';
+            if (adminButtons[1]) adminButtons[1].textContent = dict.exportPdf || 'Export PDF';
+            document.querySelector('#solarSavingsCard h3').textContent = `☀️ ${dict.solarSavings || 'Total Solar Savings'}`;
+            // Settings
+            document.querySelector("label[for='languageSelect']").textContent = dict.language || 'Language';
+            document.querySelector('.dark-mode-toggle span').textContent = dict.darkMode || 'Dark Mode';
+            document.querySelector("#settingsPanel h3 + button").textContent = dict.loginWithGoogle || 'Login with Google';
+            document.querySelector("#settingsPanel h3 + button").previousElementSibling.textContent = '🔐 ' + (dict.loginWithGoogle || 'Login');
+            showAlert('Language changed successfully!', 'success');
+        }
+
+        // Dark mode toggle
+        function toggleDarkMode() {
+            const toggle = document.getElementById('darkModeToggle');
+            const body = document.body;
+            
+            isDarkMode = !isDarkMode;
+            toggle.classList.toggle('active');
+            body.classList.toggle('dark-mode');
+        }
+
+        // Google login
+        function openGoogleLogin() {
+            document.getElementById('googleLoginModal').style.display = 'block';
+        }
+
+        function closeGoogleLogin() {
+            document.getElementById('googleLoginModal').style.display = 'none';
+        }
+
+        function simulateGoogleLogin() {
+            closeGoogleLogin();
+            showAlert('Login successful! (Simulated)', 'success');
+        }
+
+        // Reward claiming
+        function claimReward() {
+            const message = document.getElementById('rewardMessage');
+            message.style.display = 'block';
+            message.classList.add('fade-in');
+            
+            // Add pulse animation to button
+            event.target.classList.add('pulse');
+            setTimeout(() => {
+                event.target.classList.remove('pulse');
+            }, 600);
+        }
+
+        // Recharge account
+        function rechargeAccount() {
+            showAlert('Redirecting to payment gateway...', 'success');
+        }
+
+        // Export functions
+        function exportChart(chartId) {
+            const canvas = document.getElementById(chartId);
+            const link = document.createElement('a');
+            link.download = `${chartId}-chart.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        function exportCSV() {
+            const csvContent = "Date,Energy Usage (kWh),Solar Generation (kWh)\n" +
+                "2024-01-01,2100,450\n" +
+                "2024-01-08,2250,520\n" +
+                "2024-01-15,2180,480\n" +
+                "2024-01-22,2350,600";
+            
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'energy-data.csv';
+            link.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        function exportPDF() {
+            const printContents = document.getElementById('admin').innerHTML;
+            const w = window.open('', '', 'width=1024,height=768');
+            w.document.write('<html><head><title>EcoGrid Report</title><style>body{font-family:Segoe UI,Tahoma,Arial,sans-serif;padding:20px;} .card{page-break-inside:avoid; margin-bottom:16px; border:1px solid #ddd; border-radius:12px; padding:16px;} h2,h3{margin:0 0 12px 0;} .kpi-card{border-radius:10px; padding:12px; color:#fff; background:#667eea;}</style></head><body>');
+            w.document.write('<h2>EcoGrid - Admin Report</h2>');
+            w.document.write(printContents);
+            w.document.write('</body></html>');
+            w.document.close();
+            w.focus();
+            w.print();
+            setTimeout(()=> w.close(), 500);
+        }
+
+        // Utility functions
+        function showAlert(message, type) {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'}"></i> ${message}`;
+            
+            const container = document.querySelector('.container');
+            container.insertBefore(alert, container.firstChild);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 3000);
+        }
+
+        function addAnimations() {
+            // Add hover effects to cards
+            document.querySelectorAll('.card').forEach(card => {
+                card.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-5px)';
+                });
+                
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0)';
+                });
+            });
+
+            // Add click animations to buttons
+            document.querySelectorAll('.btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.classList.add('pulse');
+                    setTimeout(() => {
+                        this.classList.remove('pulse');
+                    }, 600);
+                });
+            });
+        }
+
+        // File upload drag and drop
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileUpload = document.querySelector('.file-upload');
+            
+            fileUpload.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.classList.add('dragover');
+            });
+            
+            fileUpload.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                this.classList.remove('dragover');
+            });
+            
+            fileUpload.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    const file = files[0];
+                    if (file.type === 'text/csv') {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            parseCSVData(e.target.result);
+                        };
+                        reader.readAsText(file);
+                    } else {
+                        showAlert('Please drop a CSV file.', 'warning');
+                    }
+                }
+            });
+        });
+
+        // Responsive design adjustments
+        function adjustLayout() {
+            const width = window.innerWidth;
+            const kpiGrid = document.getElementById('kpiGrid');
+            
+            if (width <= 768) {
+                kpiGrid.className = 'grid grid-1';
+            } else if (width <= 1024) {
+                kpiGrid.className = 'grid grid-2';
+            } else {
+                kpiGrid.className = 'grid grid-3';
+            }
+        }
+
+        window.addEventListener('resize', adjustLayout);
+        window.addEventListener('load', adjustLayout);
+
+        // ============================================================================
+        // TECHNICAL REFERENCE COMMENTS FOR FUTURE DEVELOPMENT
+        // ============================================================================
+        // 
+        // FRONTEND MIGRATION PATH:
+        // - Current: HTML/CSS/JavaScript (this file)
+        // - Future: React.js with TypeScript for better component management
+        // - State Management: Redux Toolkit or Zustand for global state
+        // - UI Framework: Material-UI or Chakra UI for consistent design system
+        //
+        // BACKEND API INTEGRATION (Node.js + Express):
+        // - Replace CSV upload with REST API endpoints
+        // - GET /api/users/:meterId - fetch user data
+        // - POST /api/energy-data - upload consumption data
+        // - GET /api/forecasts/:meterId - get ARIMA/Prophet predictions
+        // - GET /api/solar-data/:meterId - get solar generation data
+        // - WebSocket /ws/real-time - live meter readings
+        //
+        // DATABASE INTEGRATION (MongoDB):
+        // - Collections: users, energy_readings, forecasts, solar_data
+        // - Indexes on meterId, timestamp for performance
+        // - Aggregation pipelines for KPI calculations
+        //
+        // AI/ML FORECASTING INTEGRATION:
+        // - ARIMA model: statsmodels.tsa.arima.model.ARIMA (Python)
+        // - Prophet model: fbprophet.Prophet (Python)
+        // - Model training: Historical data + weather data
+        // - API endpoint: POST /api/train-models (retrain periodically)
+        //
+        // IOT & SMART METERS:
+        // - MQTT broker for real-time meter data
+        // - Device management: meter registration, health monitoring
+        // - Data validation: anomaly detection, outlier handling
+        //
+        // WEATHER API INTEGRATION:
+        // - OpenWeatherMap API for temperature, humidity, solar irradiance
+        // - Impact on energy consumption patterns
+        // - Solar generation forecasting based on weather
+        //
+        // CLOUD DEPLOYMENT (AWS/GCP):
+        // - Frontend: S3/CloudFront or Vercel/Netlify
+        // - Backend: EC2/App Engine or Lambda functions
+        // - Database: MongoDB Atlas or Cloud Firestore
+        // - ML Models: SageMaker or Vertex AI
+        // - Monitoring: CloudWatch or Stackdriver
+        //
+        // SECURITY & AUTHENTICATION:
+        // - JWT tokens for API authentication
+        // - OAuth2 integration (Google, Microsoft)
+        // - Role-based access control (Resident, Admin, SuperAdmin)
+        // - Data encryption at rest and in transit
+        //
+        // ============================================================================
+
+        // Multilingual Support
+        const i18n = {
+            en: {
+                title: 'EcoGrid',
+                smartEnergy: 'Smart Energy Dashboard for India',
+                residentTab: 'Resident Dashboard',
+                rewardsTab: 'Rewards & Gamification',
+                adminTab: 'Admin Dashboard',
+                settingsTab: 'Settings',
+                energyOverview: 'Energy Usage Overview',
+                meterId: 'Meter ID (Service No)',
+                billingInformation: 'Billing Information',
+                billingMode: 'Billing Mode',
+                postpaid: 'Postpaid',
+                prepaid: 'Prepaid',
+                billEstimation: 'Bill Estimation',
+                paymentDue: 'Payment Due',
+                balance: 'Balance',
+                rechargeNow: 'Recharge Now',
+                allocationUsed: 'Allocation Used',
+                predictedUsage: 'Predicted Usage',
+                avgPerDay: 'Avg per Day',
+                co2Saved: 'CO₂ Saved',
+                costINR: 'Cost (₹)',
+                costUSD: 'Cost (USD)',
+                energyTrend: 'Energy Usage Trend',
+                energyAllocation: 'Energy Allocation',
+                weeklyUsage: 'Weekly Energy Usage',
+                exportPng: 'Export as PNG',
+                greenScore: 'Green Score',
+                renewableImpact: 'Renewable Energy Impact',
+                solarSaved: 'Solar kWh Saved',
+                co2Reduced: 'CO₂ Reduced',
+                claimReward: 'Claim Your Reward',
+                adminHeading: 'Admin Dashboard',
+                adminSub: 'Energy management and forecasting for administrators',
+                nextDay: 'Next Day Demand',
+                nextWeek: 'Next Week Avg',
+                nextMonth: 'Next Month Forecast',
+                trendAnalysis: 'Energy Trend Analysis',
+                exportCsv: 'Export CSV',
+                exportPdf: 'Export PDF',
+                solarSavings: 'Total Solar Savings',
+                language: 'Language / भाषा',
+                darkMode: 'Dark Mode',
+                loginWithGoogle: 'Login with Google',
+                about: 'About EcoGrid',
+                userDetails: 'Consumer Details',
+                consumerName: 'Consumer Name',
+                meterIdLabel: 'Meter ID / Service No',
+                address: 'Address',
+                circle: 'Circle',
+                state: 'State',
+                tariffCategory: 'Tariff Category',
+                sanctionedLoad: 'Sanctioned Load (kW)',
+                connectedLoad: 'Connected Load (kW)',
+                billingCycle: 'Billing Cycle'
+            },
+            hi: { title:'इकोग्रिड', smartEnergy:'भारत के लिए स्मार्ट ऊर्जा डैशबोर्ड', residentTab:'निवासी डैशबोर्ड', rewardsTab:'रिवार्ड्स व गेमिफिकेशन', adminTab:'एडमिन डैशबोर्ड', settingsTab:'सेटिंग्स', energyOverview:'ऊर्जा उपयोग अवलोकन', meterId:'मीटर आईडी (सेवा संख्या)', billingInformation:'बिलिंग जानकारी', billingMode:'बिलिंग मोड', postpaid:'पोस्टपेड', prepaid:'प्रीपेड', billEstimation:'बिल अनुमान', paymentDue:'भुगतान तिथि', balance:'शेष', rechargeNow:'रिचार्ज करें', allocationUsed:'आवंटन उपयोग', predictedUsage:'अनुमानित उपयोग', avgPerDay:'औसत प्रति दिन', co2Saved:'CO₂ बचत', costINR:'लागत (₹)', costUSD:'लागत (USD)', energyTrend:'ऊर्जा उपयोग रुझान', energyAllocation:'ऊर्जा आवंटन', weeklyUsage:'साप्ताहिक ऊर्जा उपयोग', exportPng:'PNG के रूप में निर्यात', greenScore:'ग्रीन स्कोर', renewableImpact:'नवीकरणीय ऊर्जा प्रभाव', solarSaved:'सौर kWh बचत', co2Reduced:'CO₂ कम', claimReward:'रिवार्ड प्राप्त करें', adminHeading:'एडमिन डैशबोर्ड', adminSub:'प्रशासकों के लिए ऊर्जा प्रबंधन व पूर्वानुमान', nextDay:'अगले दिन की मांग', nextWeek:'अगले सप्ताह औसत', nextMonth:'अगले महीने का पूर्वानुमान', trendAnalysis:'ऊर्जा रुझान विश्लेषण', exportCsv:'CSV निर्यात', exportPdf:'PDF निर्यात', solarSavings:'कुल सौर बचत', language:'भाषा / Language', darkMode:'डार्क मोड', loginWithGoogle:'गूगल से लॉगिन', about:'इकोग्रिड के बारे में' },
+            bn: { title:'ইকোগ্রিড', smartEnergy:'ভারতের স্মার্ট এনার্জি ড্যাশবোর্ড', residentTab:'বাসিন্দা ড্যাশবোর্ড', rewardsTab:'রিওয়ার্ডস ও গ্যামিফিকেশন', adminTab:'অ্যাডমিন ড্যাশবোর্ড', settingsTab:'সেটিংস', energyOverview:'এনার্জি ব্যবহারের সারাংশ', meterId:'মিটার আইডি (সার্ভিস নং)', billingInformation:'বিলিং তথ্য', billingMode:'বিলিং মোড', postpaid:'পোস্টপেইড', prepaid:'প্রিপেইড', billEstimation:'বিল অনুমান', paymentDue:'পেমেন্ট ডিউ', balance:'ব্যালেন্স', rechargeNow:'রিচার্জ করুন', allocationUsed:'বণ্টন ব্যবহৃত', predictedUsage:'প্রত্যাশিত ব্যবহার', avgPerDay:'গড় প্রতিদিন', co2Saved:'CO₂ সাশ্রয়', costINR:'খরচ (₹)', costUSD:'খরচ (USD)', energyTrend:'এনার্জি ট্রেন্ড', energyAllocation:'এনার্জি বণ্টন', weeklyUsage:'সাপ্তাহিক এনার্জি ব্যবহার', exportPng:'PNG রপ্তানি', greenScore:'গ্রীন স্কোর', renewableImpact:'নবায়নযোগ্য প্রভাব', solarSaved:'সোলার kWh সাশ্রয়', co2Reduced:'CO₂ হ্রাস', claimReward:'রিওয়ার্ড দাবি করুন', adminHeading:'অ্যাডমিন ড্যাশবোর্ড', adminSub:'এনার্জি ম্যানেজমেন্ট ও ফোরকাস্টিং', nextDay:'আগামীকালের চাহিদা', nextWeek:'পরের সপ্তাহ গড়', nextMonth:'পরের মাসের পূর্বাভাস', trendAnalysis:'এনার্জি ট্রেন্ড বিশ্লেষণ', exportCsv:'CSV রপ্তানি', exportPdf:'PDF রপ্তানি', solarSavings:'মোট সোলার সেভিংস', language:'ভাষা', darkMode:'ডার্ক মোড', loginWithGoogle:'গুগল দিয়ে লগইন', about:'ইকোগ্রিড সম্বন্ধে' },
+            te: { title:'ఈకోగ్రిడ్', smartEnergy:'భారతదేశానికి స్మార్ట్ ఎనర్జీ డ్యాష్‌బోర్డ్', residentTab:'నివాసి డ్యాష్‌బోర్డ్', rewardsTab:'బహుమతులు & గేమిఫికేషన్', adminTab:'అడ్మిన్ డ్యాష్‌బోర్డ్', settingsTab:'సెట్టింగ్స్', energyOverview:'ఎనర్జీ వినియోగ సమీక్ష', meterId:'మీటర్ ఐడి (సర్వీస్ నం)', billingInformation:'బిల్లింగ్ సమాచారం', billingMode:'బిల్లింగ్ మోడ్', postpaid:'పోస్ట్‌పెయిడ్', prepaid:'ప్రీపెయిడ్', billEstimation:'బిల్ అంచనా', paymentDue:'చెల్లింపు తేదీ', balance:'బ్యాలెన్స్', rechargeNow:'రీఛార్జ్', allocationUsed:'అలోకేషన్ వినియోగం', predictedUsage:'అంచనా వినియోగం', avgPerDay:'రోజుకు సగటు', co2Saved:'CO₂ ఆదా', costINR:'ఖర్చు (₹)', costUSD:'ఖర్చు (USD)', energyTrend:'ఎనర్జీ ట్రెండ్', energyAllocation:'ఎనర్జీ అలోకేషన్', weeklyUsage:'వారాంత వినియోగం', exportPng:'PNG గా ఎగుమతి', greenScore:'గ్రీన్ స్కోర్', renewableImpact:'పునర్వినియోగ ప్రభావం', solarSaved:'సోలార్ kWh ఆదా', co2Reduced:'CO₂ తగ్గింపు', claimReward:'రివార్డ్ క్లెయిమ్', adminHeading:'అడ్మిన్ డ్యాష్‌బోర్డ్', adminSub:'ఎనర్జీ నిర్వహణ & ఊహాగానం', nextDay:'రేపటి డిమాండ్', nextWeek:'తదుపరి వారం సగటు', nextMonth:'తదుపరి నెల అంచనా', trendAnalysis:'ఎనర్జీ ట్రెండ్ విశ్లేషణ', exportCsv:'CSV ఎగుమతి', exportPdf:'PDF ఎగుమతి', solarSavings:'మొత్తం సోలార్ సేవింగ్స్', language:'భాష', darkMode:'డార్క్ మోడ్', loginWithGoogle:'గూగుల్‌తో లాగిన్', about:'ఈకోగ్రిడ్ గురించి' },
+            mr: { title:'इकोग्रिड', smartEnergy:'भारतातील स्मार्ट ऊर्जा डॅशबोर्ड', residentTab:'निवासी डॅशबोर्ड', rewardsTab:'पुरस्कार व गेमिफिकेशन', adminTab:'ॲडमिन डॅशबोर्ड', settingsTab:'सेटिंग्स', energyOverview:'ऊर्जा वापर आढावा', meterId:'मीटर आयडी (सेवा क्र.)', billingInformation:'बिलिंग माहिती', billingMode:'बिलिंग मोड', postpaid:'पोस्टपेड', prepaid:'प्रीपेड', billEstimation:'बिल अंदाज', paymentDue:'पेमेंट देय', balance:'शिल्लक', rechargeNow:'रिचार्ज', allocationUsed:'वाटप वापर', predictedUsage:'अनुमानित वापर', avgPerDay:'सरासरी प्रति दिवस', co2Saved:'CO₂ बचत', costINR:'खर्च (₹)', costUSD:'खर्च (USD)', energyTrend:'ऊर्जा ट्रेंड', energyAllocation:'ऊर्जा वाटप', weeklyUsage:'साप्ताहिक ऊर्जा वापर', exportPng:'PNG म्हणून निर्यात', greenScore:'ग्रीन स्कोर', renewableImpact:'नवीकरणीय परिणाम', solarSaved:'सौर kWh बचत', co2Reduced:'CO₂ कमी', claimReward:'पुरस्कार मिळवा', adminHeading:'ॲडमिन डॅशबोर्ड', adminSub:'ऊर्जा व्यवस्थापन व अंदाज', nextDay:'उद्या मागणी', nextWeek:'पुढील आठवडा सरासरी', nextMonth:'पुढील महिना अंदाज', trendAnalysis:'ऊर्जा ट्रेंड विश्लेषण', exportCsv:'CSV निर्यात', exportPdf:'PDF निर्यात', solarSavings:'एकूण सौर बचत', language:'भाषा', darkMode:'डार्क मोड', loginWithGoogle:'गूगलने लॉगिन', about:'इकोग्रिड बद्दल' },
+            ta: { title:'ஈகோகிரிட்', smartEnergy:'இந்தியாவுக்கான ஸ்மார்ட் எரிசக்தி டாஷ்போர்டு', residentTab:'குடியிருப்பு டாஷ்போர்டு', rewardsTab:'விழுப்புகள் & விளையாட்டு', adminTab:'நிர்வாக டாஷ்போர்டு', settingsTab:'அமைப்புகள்', energyOverview:'எரிசக்தி பயன்பாட்டு கண்ணோட்டம்', meterId:'மீட்டர் ஐடி (சேவை எண்)', billingInformation:'பில்லிங் தகவல்', billingMode:'பில்லிங் முறை', postpaid:'போஸ்ட் பேய்ட்', prepaid:'ப்ரீ பேய்ட்', billEstimation:'பில் மதிப்பீடு', paymentDue:'கட்டணம் செலுத்த வேண்டிய தேதி', balance:'மீதம்', rechargeNow:'ரீசார்ஜ்', allocationUsed:'ஒதுக்கீடு பயன்படுத்தியது', predictedUsage:'முன்னறிவிப்பு பயன்பாடு', avgPerDay:'ஒரு நாளுக்கு சராசரி', co2Saved:'CO₂ சேமிப்பு', costINR:'செலவு (₹)', costUSD:'செலவு (USD)', energyTrend:'எரிசக்தி போக்கு', energyAllocation:'எரிசக்தி ஒதுக்கீடு', weeklyUsage:'வாராந்திர எரிசக்தி பயன்பாடு', exportPng:'PNG ஏற்றுமதி', greenScore:'பசுமை மதிப்பெண்', renewableImpact:'மறுசுழற்சி சக்தி தாக்கம்', solarSaved:'சோலார் kWh சேமிப்பு', co2Reduced:'CO₂ குறைப்பு', claimReward:'விழுப்பை கோரவும்', adminHeading:'நிர்வாக டாஷ்போர்டு', adminSub:'எரிசக்தி மேலாண்மை & முன்னறிவிப்பு', nextDay:'அடுத்த நாள் தேவை', nextWeek:'அடுத்த வார சராசரி', nextMonth:'அடுத்த மாத முன்னறிவிப்பு', trendAnalysis:'எரிசக்தி போக்கு பகுப்பு', exportCsv:'CSV ஏற்றுமதி', exportPdf:'PDF ஏற்றுமதி', solarSavings:'மொத்த சோலார் சேமிப்பு', language:'மொழி', darkMode:'இருள் நிலை', loginWithGoogle:'கூகுள் மூலம் உள்நுழை', about:'ஈகோகிரிட் பற்றி' },
+            ur: { title:'ایکو گرڈ', smartEnergy:'ہندوستان کے لیے اسمارٹ انرجی ڈیش بورڈ', residentTab:'رہائشی ڈیش بورڈ', rewardsTab:'انعامات اور گیمیفیکیشن', adminTab:'ایڈمن ڈیش بورڈ', settingsTab:'سیٹنگز', energyOverview:'توانائی کے استعمال کا جائزہ', meterId:'میٹر آئی ڈی (سروس نمبر)', billingInformation:'بلنگ معلومات', billingMode:'بلنگ موڈ', postpaid:'پوسٹ پیڈ', prepaid:'پری پیڈ', billEstimation:'بل تخمینہ', paymentDue:'ادائیگی کی تاریخ', balance:'بیلنس', rechargeNow:'ریچارج کریں', allocationUsed:'الوکیشن استعمال', predictedUsage:'متوقع استعمال', avgPerDay:'یومیہ اوسط', co2Saved:'CO₂ کی بچت', costINR:'لاگت (₹)', costUSD:'لاگت (USD)', energyTrend:'توانائی کا رجحان', energyAllocation:'توانائی کا الاٹمنٹ', weeklyUsage:'ہفتہ وار استعمال', exportPng:'PNG بطور ایکسپورٹ', greenScore:'گرین اسکور', renewableImpact:'قابل تجدید اثر', solarSaved:'سولر kWh بچت', co2Reduced:'CO₂ میں کمی', claimReward:'انعام حاصل کریں', adminHeading:'ایڈمن ڈیش بورڈ', adminSub:'انتظامیہ کے لیے توانائی مینجمنٹ', nextDay:'اگلے دن کی طلب', nextWeek:'اگلے ہفتے کی اوسط', nextMonth:'اگلے ماہ کی پیش گوئی', trendAnalysis:'رجحان تجزیہ', exportCsv:'CSV ایکسپورٹ', exportPdf:'PDF ایکسپورٹ', solarSavings:'کل سولر سیونگز', language:'زبان', darkMode:'ڈارک موڈ', loginWithGoogle:'گوگل سے لاگ ان', about:'ایکو گرڈ کے بارے میں' }
+            // Add remaining languages similarly if needed
+        };
+
+        function changeLanguage() {
+            const selectedLang = document.getElementById('languageSelect').value;
+            const dict = i18n[selectedLang] || i18n.en;
+            // Header
+            document.querySelector('.header h1').innerHTML = `🌱 ${dict.title || 'EcoGrid'}`;
+            document.querySelector('.header p').textContent = dict.smartEnergy || '';
+            // Tabs
+            const tabs = document.querySelectorAll('.nav-tabs .nav-tab');
+            if (tabs[0]) tabs[0].textContent = dict.residentTab || tabs[0].textContent;
+            if (tabs[1]) tabs[1].textContent = dict.rewardsTab || tabs[1].textContent;
+            if (tabs[2]) tabs[2].textContent = dict.adminTab || tabs[2].textContent;
+            if (tabs[3]) tabs[3].textContent = dict.settingsTab || tabs[3].textContent;
+            // Resident
+            document.querySelector('#resident h2').textContent = `📊 ${dict.energyOverview || 'Energy Usage Overview'}`;
+            document.querySelector("label[for='meterId']").textContent = dict.meterId || '';
+            document.querySelector('#billingInfo h3').textContent = `💳 ${dict.billingInformation || 'Billing Information'}`;
+            document.querySelector(".toggle-container span").textContent = `${dict.billingMode || 'Billing Mode'}:`;
+            document.getElementById('billingMode').textContent = dict.postpaid || 'Postpaid';
+            // KPI labels
+            const labels = document.querySelectorAll('#kpiGrid .kpi-card .kpi-label');
+            const map = [dict.allocationUsed, dict.predictedUsage, dict.avgPerDay, dict.co2Saved, dict.costINR, dict.costUSD];
+            labels.forEach((el, i) => { if (map[i]) el.textContent = map[i]; });
+            // Charts headings
+            document.querySelectorAll('#resident .card h3')[0].textContent = `📈 ${dict.energyTrend || 'Energy Usage Trend'}`;
+            document.querySelectorAll('#resident .card h3')[1].textContent = `🍩 ${dict.energyAllocation || 'Energy Allocation'}`;
+            // Rewards/Admin
+            document.querySelector('#rewards h2').textContent = `🎮 ${dict.rewardsTab || 'Rewards & Gamification'}`;
+            document.querySelector('#rewardsContent .card h3').textContent = `📊 ${dict.weeklyUsage || 'Weekly Energy Usage'}`;
+            document.querySelector('#rewardsContent .btn').textContent = dict.exportPng || 'Export as PNG';
+            document.querySelectorAll('#rewards .card h3')[1].textContent = `🌱 ${dict.greenScore || 'Green Score'}`;
+            document.querySelector('#renewableImpactCard h3').textContent = `☀️ ${dict.renewableImpact || 'Renewable Energy Impact'}`;
+            document.querySelectorAll('#renewableImpactCard .kpi-label')[0].textContent = dict.solarSaved || 'Solar kWh Saved';
+            document.querySelectorAll('#renewableImpactCard .kpi-label')[1].textContent = dict.co2Reduced || 'CO₂ Reduced';
+            document.querySelectorAll('#admin .card h2')[0].textContent = `👨‍💼 ${dict.adminHeading || 'Admin Dashboard'}`;
+            document.querySelectorAll('#admin .card p')[0].textContent = dict.adminSub || '';
+            const adminKpiLabels = document.querySelectorAll('#adminKpis .kpi-label');
+            if (adminKpiLabels[0]) adminKpiLabels[0].textContent = dict.nextDay || adminKpiLabels[0].textContent;
+            if (adminKpiLabels[1]) adminKpiLabels[1].textContent = dict.nextWeek || adminKpiLabels[1].textContent;
+            if (adminKpiLabels[2]) adminKpiLabels[2].textContent = dict.nextMonth || adminKpiLabels[2].textContent;
+            document.querySelector('#adminTrendCard h3').textContent = `📈 ${dict.trendAnalysis || 'Energy Trend Analysis'}`;
+            const adminButtons = document.querySelectorAll('#adminTrendCard .btn');
+            if (adminButtons[0]) adminButtons[0].textContent = dict.exportCsv || 'Export CSV';
+            if (adminButtons[1]) adminButtons[1].textContent = dict.exportPdf || 'Export PDF';
+            document.querySelector('#solarSavingsCard h3').textContent = `☀️ ${dict.solarSavings || 'Total Solar Savings'}`;
+            // Settings
+            document.querySelector("label[for='languageSelect']").textContent = dict.language || 'Language';
+            document.querySelector('.dark-mode-toggle span').textContent = dict.darkMode || 'Dark Mode';
+            document.querySelector("#settingsPanel h3 + button").textContent = dict.loginWithGoogle || 'Login with Google';
+            document.querySelector("#settingsPanel h3 + button").previousElementSibling.textContent = '🔐 ' + (dict.loginWithGoogle || 'Login');
+            // User details labels
+            setTextFor('.i18n-userDetails', dict.userDetails || 'Consumer Details', true);
+            setTextFor('.i18n-consumerName', dict.consumerName || 'Consumer Name', true);
+            setTextFor('.i18n-meterIdLabel', dict.meterIdLabel || 'Meter ID / Service No', true);
+            setTextFor('.i18n-address', dict.address || 'Address', true);
+            setTextFor('.i18n-circle', dict.circle || 'Circle', true);
+            setTextFor('.i18n-state', dict.state || 'State', true);
+            setTextFor('.i18n-tariffCategory', dict.tariffCategory || 'Tariff Category', true);
+            setTextFor('.i18n-sanctionedLoad', dict.sanctionedLoad || 'Sanctioned Load (kW)', true);
+            setTextFor('.i18n-connectedLoad', dict.connectedLoad || 'Connected Load (kW)', true);
+            setTextFor('.i18n-billingCycle', dict.billingCycle || 'Billing Cycle', true);
+
+            showAlert('Language changed successfully!', 'success');
+        }
+
+        function setTextFor(selector, text, all=false) {
+            if (all) {
+                document.querySelectorAll(selector).forEach(el => el.textContent = text);
+            } else {
+                const el = document.querySelector(selector);
+                if (el) el.textContent = text;
+            }
+        }
+    </script>
+</body>
+</html>
+
